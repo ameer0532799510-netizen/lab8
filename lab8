@@ -1,0 +1,399 @@
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Scanner;
+
+public class Lab8 {
+
+ 
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        RegistrationSystem sys = new RegistrationSystem();
+
+        while (true) {
+            System.out.println("\n--- Student Registration Menu ---");
+            System.out.println("1. Enter Student Details");
+            System.out.println("2. Enter Marks");
+            System.out.println("3. Display Marks Info");
+            System.out.println("4. Display Student Details");
+            System.out.println("5. Modify Student Mark"); 
+            System.out.println("6. Exit");
+            System.out.print("Enter your choice: ");
+
+            int choice;
+            try {
+                choice = Integer.parseInt(scanner.nextLine());
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid input. Please enter a number.");
+                continue;
+            }
+
+            switch (choice) {
+                case 1:
+                    addStudent(scanner, sys);
+                    break;
+                case 2:
+                    enterMarks(scanner, sys);
+                    break;
+                case 3:
+                    displayMarksInfo(scanner, sys);
+                    break;
+                case 4:
+                    displayStudentDetails(scanner, sys);
+                    break;
+                case 5:
+                    modifyMark(scanner, sys);
+                    break;
+                case 6:
+                    System.out.println("Exiting system.");
+                    scanner.close();
+                    return;
+                default:
+                    System.out.println("Invalid choice. Please try again.");
+            }
+        }
+    }
+
+    private static void addStudent(Scanner scanner, RegistrationSystem sys) {
+        String name;
+        while (true) {
+            System.out.print("Enter Student Name: ");
+            name = scanner.nextLine();
+            if (RegistrationSystem.isValidName(name)) {
+                name = RegistrationSystem.toTitleCase(name.trim());
+                break;
+            }
+            System.out.println("Invalid name. Cannot be empty.");
+        }
+
+        String id;
+        while (true) {
+            System.out.print("Enter KKU ID Number: ");
+            id = scanner.nextLine();
+            if (RegistrationSystem.isValidID(id)) {
+                break;
+            }
+            System.out.println("Invalid ID. Must start with 4 and be 9 digits long.");
+        }
+        
+        if (sys.findStudent(id) != null) {
+            System.out.println("Error: A student with this ID already exists.");
+            return;
+        }
+
+        int type;
+        while (true) {
+            System.out.print("Enter student type (1 for Undergraduate, 2 for Graduate): ");
+            try {
+                type = Integer.parseInt(scanner.nextLine());
+                if (type == 1 || type == 2) break;
+                System.out.println("Invalid type. Enter 1 or 2.");
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid input. Please enter 1 or 2.");
+            }
+        }
+
+        Student newStudent;
+        if (type == 1) {
+            newStudent = new UndergradStudent(name, id);
+        } else {
+            newStudent = new GradStudent(name, id);
+        }
+
+        sys.addStudent(newStudent);
+        System.out.println(newStudent.getStudentType() + " student added successfully.");
+    }
+
+    private static void enterMarks(Scanner scanner, RegistrationSystem sys) {
+        System.out.print("Enter Student ID to add marks: ");
+        String id = scanner.nextLine();
+        Student s = sys.findStudent(id);
+
+        if (s == null) {
+            System.out.println("Student not found.");
+            return;
+        }
+
+        int numCourses;
+        while (true) {
+            System.out.print("How many courses? (1-5): "); 
+            try {
+                numCourses = Integer.parseInt(scanner.nextLine());
+                if (numCourses > 0 && numCourses <= 5) break;
+                System.out.println("Must be between 1 and 5.");
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid number.");
+            }
+        }
+
+        ArrayList<Double> marks = new ArrayList<>();
+        for (int i = 0; i < numCourses; i++) {
+            while (true) {
+                System.out.print("Enter mark for course " + (i + 1) + ": ");
+                try {
+                    double mark = Double.parseDouble(scanner.nextLine());
+                    if (mark >= 0 && mark <= 100) {
+                        marks.add(mark);
+                        break;
+                    }
+                    System.out.println("Mark must be between 0 and 100.");
+                } catch (NumberFormatException e) {
+                    System.out.println("Invalid mark.");
+                }
+            }
+        }
+        s.setMarks(marks);
+        System.out.println("Marks added successfully.");
+       
+        System.out.println(sys.getMarksInfo(id));
+    }
+
+    private static void displayMarksInfo(Scanner scanner, RegistrationSystem sys) {
+        System.out.print("Enter Student ID: ");
+        String id = scanner.nextLine();
+        System.out.println(sys.getMarksInfo(id));
+    }
+
+    private static void displayStudentDetails(Scanner scanner, RegistrationSystem sys) {
+        System.out.print("Enter Student ID: ");
+        String id = scanner.nextLine();
+        System.out.println(sys.getStudentDetails(id));
+    }
+
+    private static void modifyMark(Scanner scanner, RegistrationSystem sys) {
+        System.out.print("Enter Student ID to modify marks: ");
+        String id = scanner.nextLine();
+        Student s = sys.findStudent(id);
+
+        if (s == null) {
+            System.out.println("Student not found.");
+            return;
+        }
+        if (s.getMarks().isEmpty()) {
+            System.out.println("This student has no marks to modify. Please enter marks first.");
+            return;
+        }
+
+        System.out.println("Current Marks for " + s.getName() + ":");
+        ArrayList<Double> marks = s.getMarks();
+        for (int i = 0; i < marks.size(); i++) {
+            System.out.println((i + 1) + ": " + marks.get(i));
+        }
+
+        int markIndex;
+        while (true) {
+            System.out.print("Enter the mark number to change (e.g., 1): ");
+            try {
+                markIndex = Integer.parseInt(scanner.nextLine());
+                if (markIndex > 0 && markIndex <= marks.size()) break;
+                System.out.println("Invalid selection. Must be between 1 and " + marks.size());
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid number.");
+            }
+        }
+
+        double newMark;
+        while (true) {
+            System.out.print("Enter the new mark (0-100): ");
+            try {
+                newMark = Double.parseDouble(scanner.nextLine());
+                if (newMark >= 0 && newMark <= 100) break;
+                System.out.println("Mark must be between 0 and 100.");
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid mark.");
+            }
+        }
+
+        if (s.modifyMark(markIndex - 1, newMark)) {
+            System.out.println("Mark updated successfully.");
+        } else {
+            System.out.println("Error updating mark."); 
+        }
+    }
+}
+
+
+
+abstract class Student {
+    protected String name;
+    protected String id;
+    protected ArrayList<Double> marks;
+
+    public Student(String name, String id) {
+        this.name = name;
+        this.id = id;
+        this.marks = new ArrayList<>();
+    }
+
+  
+    public abstract boolean isPass(double mark);
+    public abstract String getStudentType();
+    
+
+    public String getName() { return name; }
+    public String getId() { return id; }
+    public ArrayList<Double> getMarks() { return marks; }
+
+    public void setMarks(ArrayList<Double> newMarks) {
+        this.marks = newMarks;
+    }
+
+    public boolean modifyMark(int index, double newMark) {
+        if (index >= 0 && index < marks.size()) {
+            marks.set(index, newMark);
+            return true;
+        }
+        return false;
+    }
+
+    public double getAverage() {
+        if (marks.isEmpty()) return 0.0;
+        double sum = 0.0;
+        for (double mark : marks) {
+            sum += mark;
+        }
+        return sum / marks.size();
+    }
+
+    public double getMaxMark() {
+        if (marks.isEmpty()) return 0.0;
+        return Collections.max(marks);
+    }
+
+    public double getMinMark() {
+        if (marks.isEmpty()) return 0.0;
+        return Collections.min(marks);
+    }
+
+    @Override
+    public String toString() {
+        return "Name: " + name + "\nKKU ID: " + id + "\nType: " + getStudentType();
+    }
+}
+
+
+
+class UndergradStudent extends Student {
+    public UndergradStudent(String name, String id) {
+        super(name, id);
+    }
+
+    @Override
+    public boolean isPass(double mark) {
+        return mark >= 60.0; 
+    }
+
+    @Override
+    public String getStudentType() {
+        return "Undergraduate";
+    }
+}
+
+
+class GradStudent extends Student {
+    public GradStudent(String name, String id) {
+        super(name, id);
+    }
+
+    @Override
+    public boolean isPass(double mark) {
+        return mark >= 80.0; 
+    }
+
+    @Override
+    public String getStudentType() {
+        return "Graduate";
+    }
+}
+
+
+
+class RegistrationSystem {
+    private ArrayList<Student> students;
+
+    public RegistrationSystem() {
+        this.students = new ArrayList<>();
+    }
+
+    public boolean addStudent(Student s) {
+        if (findStudent(s.getId()) == null) {
+            students.add(s);
+            return true;
+        }
+        return false; 
+    }
+
+    public Student findStudent(String id) {
+        for (Student s : students) {
+            if (s.getId().equals(id)) {
+                return s;
+            }
+        }
+        return null; 
+    }
+
+    public String getMarksInfo(String id) {
+        Student s = findStudent(id);
+        if (s == null) return "Student not found.";
+        if (s.getMarks().isEmpty()) return "No marks entered for " + s.getName() + ".";
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("--- Marks Info for ").append(s.getName()).append(" ---\n");
+        sb.append("Course Mark   P/F\n");
+        
+        ArrayList<Double> marks = s.getMarks();
+        for (int i = 0; i < marks.size(); i++) {
+            double mark = marks.get(i);
+            
+            String passFail = s.isPass(mark) ? "Pass" : "Fail"; 
+            sb.append(String.format("%-2d     %-7.1f   %s\n", (i + 1), mark, passFail));
+        }
+        
+        sb.append("----------------------------\n");
+        sb.append(String.format("Avg: %.1f\n", s.getAverage()));
+        sb.append(String.format("Max: %.1f\n", s.getMaxMark()));
+        sb.append(String.format("Min: %.1f\n", s.getMinMark()));
+        return sb.toString();
+    }
+
+    public String getStudentDetails(String id) {
+        Student s = findStudent(id);
+        if (s == null) return "Student not found.";
+        
+        StringBuilder sb = new StringBuilder();
+        sb.append(s.toString()); 
+        sb.append("\nMarks: ");
+        
+        if (s.getMarks().isEmpty()) {
+            sb.append("N/A");
+        } else {
+            sb.append(s.getMarks().toString());
+        }
+        return sb.toString();
+    }
+    
+    
+    public static boolean isValidID(String id) {
+        if (id == null) return false;
+        return id.startsWith("4") && id.length() == 9 && id.matches("\\d+");
+    }
+    
+    public static boolean isValidName(String name) {
+        if (name == null || name.trim().isEmpty()) return false;
+        return true;
+    }
+
+    public static String toTitleCase(String text) {
+        if (text == null || text.isEmpty()) return text;
+        
+        String[] words = text.toLowerCase().split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        for (String word : words) {
+            if (word.length() > 0) {
+                sb.append(Character.toUpperCase(word.charAt(0)));
+                sb.append(word.substring(1));
+                sb.append(" ");
+            }
+        }
+        return sb.toString().trim();
+    }
+}
